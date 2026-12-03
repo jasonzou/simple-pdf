@@ -45,7 +45,7 @@ impl ItemSource<usize> for ModeTabs {}
 /// Draw the menus, the mode strip and the buttons after it, then the command palette over them.
 pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let hidden = app.hidden_interface();
-    let menus = app.native_menu.is_none() && !hidden.menubar;
+    let menus = app.native_menu.is_none() && !hidden.menubar && !app.reader_only;
     Row::new().show(ui, |ui, _| {
         if menus {
             app.menu_bar_ui(ui);
