@@ -156,7 +156,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
 /// What `-h` / `--help` prints (#4076): a hint, not the full option list (that is this file's
 /// doc comment and the README). Scripts want `pdfcraft-cli`, which never opens a window.
 const USAGE: &str = "\
-Usage: pdfcraft [options] [files…]
+Usage: tiny-reader [options] [files…]
 
 Opens the files in the PdfCraft desktop app.
 
@@ -288,12 +288,12 @@ fn main() -> eframe::Result {
             log::error!("{report}");
         } else {
             // `eprintln!` panics on a broken stderr pipe, and a panic inside the panic hook aborts.
-            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("pdfcraft: {report}\n"));
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("tiny-reader: {report}\n"));
         }
     }));
     let mut startup = startup::Arguments::parse_for_profile(raw_args.into_iter().map(|a| a.to_string_lossy().into_owned()), is_nightly());
     if startup.version {
-        return print_and_exit(&format!("pdfcraft {}", pdfcraft_engine::build_info::version()));
+        return print_and_exit(&format!("tiny-reader {}", pdfcraft_engine::build_info::version()));
     }
     if startup.help {
         return print_and_exit(USAGE);
@@ -424,7 +424,7 @@ fn main() -> eframe::Result {
 }
 
 fn startup_stage(start: std::time::Instant, stage: &str) {
-    log::info!(target: "pdfcraft::startup", "+{} ms: {stage}", start.elapsed().as_millis());
+    log::info!(target: "tiny-reader::startup", "+{} ms: {stage}", start.elapsed().as_millis());
 }
 
 /// Which renderer to start with, from `PDFCRAFT_RENDERER`.
@@ -477,7 +477,7 @@ fn control_options(port: Option<String>, token: Option<String>, token_file: Opti
         ));
     }
     let token = options.server_token().map_err(|e| e.to_string())?;
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("pdfcraft: {}\n", options.token_notice(&token)));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("tiny-reader: {}\n", options.token_notice(&token)));
     Ok(Some((port, token)))
 }
 

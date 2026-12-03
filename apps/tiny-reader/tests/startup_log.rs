@@ -31,11 +31,11 @@ fn startup_breadcrumbs_reach_the_portable_log_before_quit() {
     BufReader::new(display.0.stdout.take().unwrap()).read_line(&mut number).unwrap();
     assert!(!number.trim().is_empty(), "Xvfb did not open a display");
 
-    let root = std::env::temp_dir().join(format!("pdfcraft-startup-log-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("tiny-reader-startup-log-{}", std::process::id()));
     std::fs::create_dir(&root).unwrap();
     std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let exe = root.join("pdfcraft");
-    let bin = env!("CARGO_BIN_EXE_pdfcraft");
+    let exe = root.join("tiny-reader");
+    let bin = env!("CARGO_BIN_EXE_tiny-reader");
     if std::fs::hard_link(bin, &exe).is_err() {
         std::fs::copy(bin, &exe).unwrap();
     }

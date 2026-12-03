@@ -2,7 +2,12 @@
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
 exclude = ["vendor"]
-default-members = ["crates/*", "apps/pdfcraft", "apps/pdfcraft-cli", "xtask"]
+# The reader is a native app like `apps/pdfcraft`, so it is a default member. Cargo unifies
+# features across the packages of one invocation, so once the reader's own feature set (the
+# `reader` feature of `pdfcraft-ui-egui`) differs from the app's, it must leave this list and be
+# built on its own (`cargo build -p tiny-reader`), as `apps/pdfcraft-web` and
+# `apps/pdfcraft-ocr-worker` are: a default build would link the app's features into it.
+default-members = ["crates/*", "apps/pdfcraft", "apps/pdfcraft-cli", "apps/tiny-reader", "xtask"]
 
 [workspace.package]
 version = "0.23.1"
@@ -176,7 +181,10 @@ codegen-units = 1
 
 # Vendored, patched third-party crates (see vendor/README.md). Each patch is meant to go upstream.
 [workspace.metadata.cl]
-selection = ["pdfcraft", "pdfcraft-ui-egui", "pdfcraft-web"]
+# The reader is selected with the app, the UI crate and the web app: `cl` runs one cargo
+# invocation over the selection, so it unifies their features the same way `default-members`
+# does (see the note there).
+selection = ["pdfcraft", "pdfcraft-ui-egui", "pdfcraft-web", "tiny-reader"]
 tracked = ["egui", "eframe"]
 unset_env = ["CRAFT_FONTS_DIR", "CRAFT_FONTS_REQUIRED", "CRAFT_I18N_DIR", "CRAFT_I18N_REQUIRED", "PDFCRAFT_REQUIRE_WINRES"]
 
