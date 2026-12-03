@@ -409,15 +409,17 @@ impl PdfCraftApp {
         for nodes in [&mut file, &mut edit, &mut view, &mut sign, &mut help] {
             craft::menu::tidy(nodes);
         }
-        let mut bar = MenuBar::new(vec![
+        let mut menus = vec![
             Menu::new(tl!("File"), file).role(MenuRole::File),
             Menu::new(tl!("Edit"), edit).role(MenuRole::Edit),
             Menu::new(tl!("View"), view).role(MenuRole::View),
-            Menu::new(tl!("Sign"), sign),
             Menu::new(tl!("Window"), window).role(MenuRole::Window),
             Menu::new(tl!("Help"), help).role(MenuRole::Help),
-        ])
-        .documents(self.menu_documents());
+        ];
+        if !self.reader_only {
+            menus.insert(3, Menu::new(tl!("Sign"), sign));
+        }
+        let mut bar = MenuBar::new(menus).documents(self.menu_documents());
         for menu in &mut bar.menus {
             menu.english = TITLES.iter().find(|t| tl!(t) == menu.title.as_str()).map(|t| (*t).to_owned());
             name_in_english(&mut menu.children);

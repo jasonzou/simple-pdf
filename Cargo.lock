@@ -9083,26 +9083,14 @@ name = "tiny-reader"
 version = "0.23.1"
 dependencies = [
  "craft",
- "craft-nightly",
- "craft-update",
  "eframe",
  "egui",
- "egui_kittest",
- "fmv-macos-events",
  "log",
  "pdfcraft-engine",
  "pdfcraft-platform",
  "pdfcraft-ui-egui",
- "pollster 1.0.1",
- "raw-window-handle",
- "rfd",
  "serde_json",
- "uds_windows",
- "wayland-client",
- "wayland-protocols",
- "winit",
  "winresource",
- "winsafe",
 ]
 
 [[package]]

@@ -373,6 +373,8 @@ impl PdfCraftApp {
             reload_changed_files: true,
             update_check_at_start: true,
             at_exit: None,
+            welcome_message: None,
+            reader_only: false,
             startup_time: None,
             show_secured_notice: true,
             text_links: true,

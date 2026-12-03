@@ -75,7 +75,7 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 }
             })
             .show(ui, |ui, _| {
-                if hidden.toolbar {
+                if hidden.toolbar || app.reader_only {
                     return;
                 }
                 // The bar lays its parts out along an unbounded row, so the strip takes its natural length (16.3).

@@ -456,6 +456,11 @@ pub struct PdfCraftApp {
     pub update_check_at_start: bool,
     /// Optional host cleanup invoked once in `eframe::App::on_exit` (e.g. Nightly session record).
     pub at_exit: Option<Box<dyn FnOnce()>>,
+    /// When set, shown instead of the Home tab when no document is open (a simplified reader).
+    pub welcome_message: Option<String>,
+    /// When true, the mode strip (All tools, Edit, Convert, E-Sign) is hidden so the left tools
+    /// panel cannot be turned on (a simplified reader).
+    pub reader_only: bool,
     /// Native launch time, consumed after the first UI pass for startup diagnostics.
     pub startup_time: Option<std::time::Instant>,
     /// Preferences: tell the user, above the pages, that a document is secured (its security

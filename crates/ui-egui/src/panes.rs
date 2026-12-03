@@ -527,6 +527,12 @@ pub(crate) fn page_area(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 fn main_pane(app: &mut PdfCraftApp, main: Option<usize>, ui: &mut egui::Ui) {
     match main {
         None if app.combine_showing() => crate::combine_ui::page(app, ui),
+        None if app.welcome_message.is_some() => {
+            let message = app.welcome_message.clone().unwrap_or_default();
+            ui.centered_and_justified(|ui| {
+                ui.heading(message);
+            });
+        }
         None => crate::home::show(app, ui),
         Some(index) => match crate::compare_ui::side_by_side(app, index) {
             Some((old, new)) => crate::compare_ui::compare_area(app, old, new, ui),
