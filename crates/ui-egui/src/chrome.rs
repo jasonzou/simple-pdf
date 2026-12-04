@@ -1,4 +1,4 @@
-//! Window composition: the shell's title bar, mode bar, view rail, dock and page area.
+//! Window composition: the shell's title bar, mode bar (which ends in the view controls), dock and page area.
 
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
@@ -9,7 +9,7 @@ use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContain
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::popover::DropVeil;
 use craft::ui::runtime::env::WindowKey;
-use craft::ui::shell::{AppShell, Slot, TitleBar};
+use craft::ui::shell::{AppShell, Slot, SlotSize, TitleBar};
 
 use crate::panes::Place;
 use crate::{PdfCraftApp, side_panels};
@@ -20,8 +20,7 @@ pub(crate) mod view_rail;
 
 pub(crate) const HOME_ICON: &str = "home";
 
-/// Compose the window: title bar, mode bar, view rail and the dock, whose document panel holds the
-/// pages.
+/// Compose the window: title bar, mode bar and the dock, whose document panel holds the pages.
 ///
 /// The shell carries out every screen-mode change; the mode it ends the pass with goes back to the
 /// app, which does the presentation work in one place.
@@ -29,9 +28,8 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // Production's dialogs end with their buttons: no close x in the title row.
     craft::ui::dialog::set_close_button(ui.ctx(), false);
     let hidden = app.hidden_interface();
-    let modes_visible = !hidden.mode_bar(app.native_menu.is_some());
-    let window_ui = !hidden.window_ui;
-    let fallback_rail = window_ui && side_panels::rail_anchor(app).is_none();
+    // The bar goes once the document hid its tools and its menus, unless its view controls keep it.
+    let modes_visible = !hidden.mode_bar(app.native_menu.is_some()) || view_rail::shown(app);
     let out = AppShell::new(WindowKey::main())
         .toast_alignment(egui::Align2::CENTER_BOTTOM)
         .screen_mode(Bind::given(app.screen_mode))
@@ -41,14 +39,8 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // with them, Home beside the lights and the tabs reading from the right (production 4448ee940).
         .title_follows_lights(true)
         .title_bar(|ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
-        .top(Slot::new("modes").visible(modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
-        .start(
-            Slot::new("view-rail-start").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::Start),
-            |ui, _, app: &mut PdfCraftApp| view_rail::show(app, ui),
-        )
-        .end(Slot::new("view-rail").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::End), |ui, _, app: &mut PdfCraftApp| {
-            view_rail::show(app, ui)
-        })
+        // The bar is as tall as its content: a second row when the view controls take one of their own.
+        .top(Slot::new("modes").size(SlotSize::Content).visible(modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
         .body(|ui, _, app: &mut PdfCraftApp| window_body(app, ui))
         .show(ui, app);
     // PLAN: assumed `set_screen_mode(&mut self, ScreenMode)` (pdf-shell-w8)

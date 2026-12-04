@@ -15,13 +15,13 @@ pub const TOGGLE: &str = "view.toggle_interface";
 /// Which parts of the interface are hidden in a document's tab.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct HiddenInterface {
-    /// The mode bar's tools: the mode tabs, Save, Print, Properties and the command search, and
-    /// the floating quick-action bar (`HideToolbar`).
+    /// The mode bar's tools: the mode tabs, Save, Print and Properties, and the floating quick-action bar
+    /// (`HideToolbar`).
     pub toolbar: bool,
     /// The menu bar (`HideMenubar`).
     pub menubar: bool,
-    /// The right rail with its page navigation, the side panels and the document's scroll bars,
-    /// "leaving only the document's contents displayed" (`HideWindowUI`).
+    /// The view controls at the end of the mode bar (the page box, page stepping and zoom), the side panels and
+    /// the document's scroll bars, "leaving only the document's contents displayed" (`HideWindowUI`).
     pub window_ui: bool,
 }
 
@@ -38,8 +38,8 @@ impl HiddenInterface {
         self.toolbar || self.menubar || self.window_ui
     }
 
-    /// The mode bar has nothing left to show: the tools are hidden, and so are the menus, by the
-    /// document or because the native macOS menu bar (`native_menu`) has them instead.
+    /// The mode bar's own parts are hidden: the tools, and the menus too, by the document or because the native
+    /// macOS menu bar (`native_menu`) has them instead. The bar itself stays while it has view controls to show.
     pub fn mode_bar(self, native_menu: bool) -> bool {
         self.toolbar && (self.menubar || native_menu)
     }
@@ -361,7 +361,7 @@ mod tests {
     }
 
     #[test]
-    fn the_mode_bar_goes_when_nothing_is_left_on_it() {
+    fn tools_and_menus_hidden_leave_the_bar_nothing_of_its_own() {
         let toolbar = HiddenInterface { toolbar: true, ..HiddenInterface::NONE };
         // The in-window menus are still there.
         assert!(!toolbar.mode_bar(false));
