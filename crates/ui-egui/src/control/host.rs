@@ -172,6 +172,9 @@ impl crate::PdfCraftApp {
     /// `ui.command`: runs a registered command, refused while it is disabled.
     pub(crate) fn command(&mut self, ctx: &egui::Context, id: &str) -> Result<Value, String> {
         let spec = pdfcraft_engine::commands::command(id).ok_or_else(|| format!("unknown command {id:?} (see ui.commands)"))?;
+        if let Some(why) = self.reader_reason(spec.id) {
+            return Err(format!("{id}: {why}"));
+        }
         if !self.command_enabled(spec) {
             return Err(format!("{id} is disabled right now"));
         }

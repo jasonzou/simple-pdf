@@ -1,6 +1,6 @@
 use super::{PdfCraftApp, QuickTool};
 use craft::host::target::Backend;
-use craft::ui::runtime::windows::WindowHost;
+use craft::ui::runtime::windows::{self, WindowHost};
 use craft::ui::shell::ScreenMode;
 use craft::window::Prefix;
 use craft::window::policy::{self, TitleBarPref};
@@ -8,11 +8,27 @@ use pdfcraft_engine::DocId;
 
 impl PdfCraftApp {
     /// Follow Use system title bar at once: the window gets the frame the policy decides for `pref`
-    /// (or loses it again). The backend is the one winit opens by default, as at start-up; the
-    /// host sends nothing when the decision is unchanged.
+    /// (or loses it again). The decision reads the shell the runtime runs on — the OS the shell was
+    /// installed with and the desktop the window's frame was decided for, which in production are
+    /// the machine's own — not the machine the process happens to sit on, so an app that a harness
+    /// runs on a simulated platform keeps the frame it was installed with: a tiling compositor on
+    /// the runner would otherwise take the app's bar away, frame and all. The `PDFCRAFT_TITLEBAR`
+    /// override applies as at start-up; the caption style and layout ones apply there, where the
+    /// driver decides the first frame.
     pub fn set_title_bar_choice(&self, ctx: &egui::Context, pref: TitleBarPref) {
-        let decision = policy::decide_for(Prefix::new("PDFCRAFT"), Backend::from_env(), pref);
-        WindowHost::of(ctx).set_root_frame(decision);
+        let host = WindowHost::of(ctx);
+        let desktop = host.desktop().unwrap_or_else(|| policy::Desktop::detect(Backend::from_env()));
+        let env = std::env::var(Prefix::new("PDFCRAFT").var_name()).or_else(|_| std::env::var(Prefix::default().var_name())).ok();
+        let decision = policy::decide(
+            windows::os_of(ctx),
+            policy::Runtime::current(),
+            Backend::from_env(),
+            &desktop,
+            policy::WindowKind::Main,
+            pref,
+            env.as_deref(),
+        );
+        host.set_root_frame(decision);
     }
 
     /// Whether Use system title bar changes anything here: the policy gives the desktop the window

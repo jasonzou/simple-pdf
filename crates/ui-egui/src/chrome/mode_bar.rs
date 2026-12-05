@@ -146,10 +146,17 @@ fn end_group(ui: &mut egui::Ui, app: &mut PdfCraftApp, fit: view_rail::Fit, size
 }
 
 /// What the palette searches: the menus' commands, each ready tool group, and the catalogue items
-/// that are not commands of their own.
+/// that are not commands of their own. The reader's palette leaves the groups it does without
+/// (page editing, conversion) out, and the menu commands that belong to them.
 fn palette_entries(app: &PdfCraftApp, ctx: &egui::Context) -> Vec<HelpEntry> {
     let mut entries = app.menu_bar(ctx).help_entries(crate::menus::shell_target(ctx), &crate::menus::layout_options());
+    if app.reader_only {
+        entries.retain(|entry| !app.reader_refuses(entry.command().id.as_str()));
+    }
     for group in TOOL_GROUPS {
+        if app.reader_only && crate::commands::READER_WITHOUT.contains(&group.id) {
+            continue;
+        }
         if group.availability == Availability::Ready {
             let select = CommandRef::with_params("tool.group", serde_json::json!({ "group": group.id }));
             entries.push(HelpEntry::new(select, tl!(group.label)).with_path([tl!("Tool")]));

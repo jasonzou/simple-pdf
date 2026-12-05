@@ -63,11 +63,12 @@ fn settle(h: &mut Harness<'static, PdfCraftApp>) {
     h.run_steps(2);
 }
 
-/// Which of the toolbar (the command search), the menu (the menu bar's File menu) and the window
-/// controls (the rail's fit button) are on screen.
+/// Which of the toolbar (the mode bar's Save button), the menu (the menu bar's File menu) and the
+/// window controls (the view controls' fit button) are on screen. The command search left the bar
+/// for the ⌘K palette; its row is the mode bar's tools.
 fn shown(h: &Harness<'static, PdfCraftApp>) -> (bool, bool, bool) {
     (
-        h.query_by_label("Find tools and commands").is_some(),
+        h.query_by_label("Save").is_some(),
         h.query_by(|n| n.role() == egui::accesskit::Role::MenuItem && n.label().as_deref() == Some("File")).is_some(),
         h.query_by_label("Toggle fit").is_some(),
     )
@@ -149,9 +150,13 @@ fn each_preference_hides_its_own_part() {
     let h = harness(|_| {}, &["/ViewerPreferences << /HideToolbar false /HideMenubar false /HideWindowUI false >>"]);
     assert_eq!(shown(&h), (true, true, true));
     let with_bar = top(&h);
-    // With both the tools and the menu hidden, the mode bar goes and the document moves up.
+    // With the tools and the menu hidden the bar stays: its view controls keep it, holding the
+    // document's page box and zoom. Only with the window controls hidden too does the bar go,
+    // and the document moves up.
     let h = harness(|_| {}, &["/ViewerPreferences << /HideToolbar true /HideMenubar true >>"]);
     assert_eq!(shown(&h), (false, false, true));
+    let h = harness(|_| {}, &["/ViewerPreferences << /HideToolbar true /HideMenubar true /HideWindowUI true >>"]);
+    assert_eq!(shown(&h), (false, false, false));
     assert!(top(&h) < with_bar, "{} against {with_bar}", top(&h));
 }
 

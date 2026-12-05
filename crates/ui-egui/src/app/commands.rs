@@ -1,8 +1,22 @@
 use super::{DocId, LeftPanel, Mode, PdfCraftApp, QuickTool, RightPanel, edit_text_ui};
 
 impl PdfCraftApp {
+    /// Whether the reader kept its workspace: the simplified reader has only Read mode, where the
+    /// tool panels never show, so a change onto another one is refused (`true` when it was).
+    fn reader_keeps_mode(&mut self, mode: Mode) -> bool {
+        if !self.reader_only || mode == Mode::Read {
+            return false;
+        }
+        self.notify_tr(crate::commands::READER_MODE_NOTICE);
+        true
+    }
+
     /// Run a catalogue command. Commands that aren't implemented yet say which milestone ships them.
     pub fn run_command(&mut self, ctx: &egui::Context, command: &str) {
+        if let Some(why) = self.reader_reason(command) {
+            self.notify(why);
+            return;
+        }
         if let Some(spec) = pdfcraft_engine::commands::command(command) {
             use pdfcraft_engine::commands::Needs;
             // A tool that needs a document, chosen with none open, asks for the file and then
@@ -49,6 +63,10 @@ impl PdfCraftApp {
     /// Enter a tool from the catalogue, Home, palette or control channel. Organize is a
     /// workspace, so opening its panel also opens the page grid (without toggling it off).
     pub(crate) fn select_tool(&mut self, ctx: &egui::Context, id: &'static str) {
+        if self.reader_only && crate::commands::READER_WITHOUT.contains(&id) {
+            self.notify_tr(crate::commands::READER_TOOL_NOTICE);
+            return;
+        }
         // The tool's panel shows, not the expanded All tools view over it.
         self.all_tools_full = false;
         // Edit a PDF turns on Edit text & images at once, as the Edit tab does (`enter_mode`), so
@@ -80,6 +98,9 @@ impl PdfCraftApp {
     /// Select the workspace and its matching tool panel, just like the mode bar. The tool goes
     /// with the workspace as [`Self::enter_mode`] sets it.
     pub(crate) fn select_mode(&mut self, ctx: &egui::Context, mode: Mode) {
+        if self.reader_keeps_mode(mode) {
+            return;
+        }
         self.enter_mode(ctx, mode);
         self.reveal_tools();
         if let Some(view) = self.active.and_then(|i| self.views.get_mut(i)) {
@@ -99,6 +120,9 @@ impl PdfCraftApp {
     /// every paragraph and image on the page gets its box and is editable with one click. Leaving
     /// Edit puts the editing tools down again and applies a paragraph still open in the editor.
     pub(crate) fn enter_mode(&mut self, ctx: &egui::Context, mode: Mode) {
+        if self.reader_keeps_mode(mode) {
+            return;
+        }
         self.mode = mode;
         // Another workspace puts the expanded All tools view away.
         if mode != Mode::AllTools {
@@ -119,6 +143,9 @@ impl PdfCraftApp {
     /// Fill the workspace with the expanded All tools view, entering All tools the way the mode
     /// bar does: leaving Read restores its right panel and leaving Edit puts the editing tool down.
     pub(crate) fn expand_all_tools(&mut self, ctx: &egui::Context) {
+        if self.reader_keeps_mode(Mode::AllTools) {
+            return;
+        }
         if self.mode != Mode::AllTools {
             self.switch_mode(ctx, Mode::AllTools, true);
         }
@@ -148,6 +175,9 @@ impl PdfCraftApp {
     /// that panel. The rail stays in Read mode, and its buttons open panels there too (#932).
     /// Read mode hides the quick toolbar, so entering it also puts the current tool down.
     pub(crate) fn switch_mode(&mut self, ctx: &egui::Context, mode: Mode, select_tools: bool) {
+        if self.reader_keeps_mode(mode) {
+            return;
+        }
         let was_read = self.mode == Mode::Read;
         if select_tools {
             self.select_mode(ctx, mode);

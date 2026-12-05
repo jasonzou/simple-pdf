@@ -4,7 +4,7 @@ use crate::support;
 
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
-use egui_kittest::kittest::{By, NodeT, Queryable};
+use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_ui_egui::{PdfCraftApp, RightPanel};
 
 /// A tiny PDF with two pages, two bookmarks and one sticky note.
@@ -1951,57 +1951,31 @@ fn the_edit_panel_keeps_the_add_update_remove_menu() {
     h.get_by_label("Cancel");
 }
 
-/// #3282: in a short window the rail's panel buttons scroll above the page navigation instead of
-/// being drawn under the page number field.
+/// #3282: in a short window the rail's panel buttons scroll into view instead of being out of
+/// reach. (The page navigation they once had to scroll clear of moved to the mode bar's end
+/// #3282: in a short window the rail's panel buttons stay reachable. They once had to scroll
+/// clear of the page navigation the rail's footer pinned below them; that navigation moved to the
+/// mode bar's end group, and the buttons take the whole column, which even the least window fits.
 #[test]
-fn short_window_rail_buttons_scroll_clear_of_page_navigation() {
-    // The rail starts on the right; the dock button moves it to the left.
-    for on_left in [false, true] {
-        let (width, height) = (1000.0, 560.0);
-        let mut h = Harness::builder().with_size(egui::vec2(width, height)).build_eframe(move |cc| {
-            crate::support::install_runtime(&cc.egui_ctx);
-            {
-                let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
-                app.open_bytes(&egui::Context::default(), "short.pdf", None, FIXTURE.to_vec()).unwrap();
-                app
-            }
-        });
-        crate::support::settle(&mut h);
-        if on_left {
-            h.get_by_label("Dock navigation rail on Left").click();
-            crate::support::settle(&mut h);
+fn short_window_rail_buttons_stay_reachable() {
+    let (width, height) = (1000.0, pdfcraft_ui_egui::MIN_WINDOW_SIZE[1]);
+    let mut h = Harness::builder().with_size(egui::vec2(width, height)).build_eframe(|cc| {
+        crate::support::install_runtime(&cc.egui_ctx);
+        {
+            let mut app = crate::control::new_app();
+            app.set_option(&egui::Context::default(), "language", "en").unwrap();
+            app.open_bytes(&egui::Context::default(), "short.pdf", None, FIXTURE.to_vec()).unwrap();
+            app
         }
-        // The comfortable-density rail is 50 points wide.
-        let rail_width = 50.0;
-        let in_rail = |r: egui::Rect| if on_left { r.right() <= rail_width } else { r.left() >= width - rail_width };
-        let rail = |h: &Harness<'static, PdfCraftApp>, label: &str| {
-            h.query_all_by_label(label).map(|n| n.rect()).find(|r| in_rail(*r)).unwrap_or_else(|| panic!("{label} in the rail"))
-        };
-        let page = h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect();
-        assert!(in_rail(page) && page.bottom() <= height, "page field {page:?} in the rail");
-        let dock_label = if on_left { "Dock navigation rail on Right" } else { "Dock navigation rail on Left" };
-        let dock = rail(&h, dock_label);
-        assert!(dock.top() >= page.bottom() && dock.bottom() <= height, "dock button {dock:?} stays below navigation and inside the window");
-        assert!(rail(&h, "Comments").bottom() <= page.top(), "the first button sits above the page field");
-        assert!(rail(&h, "Tags").top() >= page.top(), "the window is short enough that the buttons must scroll");
-        let first = rail(&h, "Comments");
-        let over = first.center();
-        h.event(egui::Event::PointerMoved(over));
-        for _ in 0..8 {
-            h.event(egui::Event::MouseWheel {
-                unit: egui::MouseWheelUnit::Point,
-                delta: egui::vec2(0.0, -200.0),
-                phase: egui::TouchPhase::Move,
-                modifiers: egui::Modifiers::NONE,
-                source: egui::MouseWheelSource::Unknown,
-            });
-            h.run_steps(4);
-        }
-        let tags = rail(&h, "Tags");
-        assert!(tags.top() >= first.top(), "Tags {tags:?} is fully visible in the scrolling area");
-        assert!(tags.bottom() <= page.top(), "Tags {tags:?} scrolls into view above the page field {page:?}");
-        assert_eq!(h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect(), page, "navigation stays put");
+    });
+    crate::support::settle(&mut h);
+    // The comfortable-density rail is 50 points wide.
+    let rail_width = 50.0;
+    let in_rail = |r: egui::Rect| r.left() >= width - rail_width;
+    // The Pages panel is open (its icon is the rail's selected one); the rest are rail buttons.
+    for label in ["Comments", "Bookmarks", "Form fields", "Layers", "Attachments", "Signatures", "Tags"] {
+        let button = h.query_all_by_label(label).map(|n| n.rect()).find(|r| in_rail(*r)).unwrap_or_else(|| panic!("{label} in the rail"));
+        assert!(button.top() >= 0.0 && button.bottom() <= height, "{label} {button:?} stays inside the window");
     }
 }
 

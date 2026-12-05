@@ -68,6 +68,24 @@ pub(crate) fn chord_label(ctx: &egui::Context, id: &str) -> Option<String> {
     Some(shortcut_text(shortcut, mac))
 }
 
+/// What the simplified reader (TinyReader) says when asked for a tool it does not have.
+pub(crate) const READER_TOOL_NOTICE: &str = "The reader does not edit or convert PDFs";
+/// What the simplified reader says when asked to leave its only workspace.
+pub(crate) const READER_MODE_NOTICE: &str = "The reader has only the Read mode";
+
+/// The tool groups the simplified reader does without: page editing and conversion.
+pub(crate) const READER_WITHOUT: &[&str] = &["edit", "export"];
+
+/// Whether `id` is a command of one of the groups the reader does without — an entry's own
+/// command or an action of it — and of no group it keeps: the page commands the "Edit a PDF"
+/// group also lists belong to Organize pages, so they stay.
+pub(crate) fn reader_without_tool(id: &str) -> bool {
+    let of = |i: &pdfcraft_engine::catalog::ToolItem| i.command == id || i.actions.contains(&id);
+    let groups: Vec<&str> =
+        pdfcraft_engine::catalog::TOOL_GROUPS.iter().filter(|g| g.sections.iter().flat_map(|s| s.items.iter()).any(of)).map(|g| g.id).collect();
+    !groups.is_empty() && groups.iter().all(|g| READER_WITHOUT.contains(g))
+}
+
 impl PdfCraftApp {
     /// Runs a command the runtime fired from a key, a menu row, the palette, a component or
     /// automation. The catalog's app-side handlers come first; every other id is a registered
@@ -279,9 +297,31 @@ impl PdfCraftApp {
         self.set_theme_preference(next);
     }
 
+    /// Why the simplified reader (TinyReader) refuses command `id`: its groups are without page
+    /// editing and conversion, and Read mode is its only workspace, so the tools that need another
+    /// one never show. `None` when the command is the reader's, or in the full app.
+    pub(crate) fn reader_reason(&self, id: &str) -> Option<String> {
+        if !self.reader_only {
+            return None;
+        }
+        if id == "view.read_mode" {
+            return Some(tl!(READER_MODE_NOTICE).to_string());
+        }
+        reader_without_tool(id).then(|| tl!(READER_TOOL_NOTICE).to_string())
+    }
+
+    /// Whether the reader refuses command `id`: the reason [`Self::reader_reason`] tells, if any.
+    pub(crate) fn reader_refuses(&self, id: &str) -> bool {
+        self.reader_reason(id).is_some()
+    }
+
     /// Whether a registered command can run now. The engine judges the document (security,
     /// contents, undo history); view state it can't see is checked here.
     pub(crate) fn command_enabled(&self, spec: &CommandSpec) -> bool {
+        // The reader build has no editing or converting tools to run.
+        if self.reader_reason(spec.id).is_some() {
+            return false;
+        }
         // Undo and Redo act on the Combine files list while its tab shows.
         if self.combine_showing() && matches!(spec.needs, commands::Needs::Undo | commands::Needs::Redo) {
             return self.combine_can_undo(spec.needs == commands::Needs::Undo);
@@ -334,6 +374,9 @@ impl PdfCraftApp {
 
     /// Why the command can't run right now, for the user.
     fn disabled_reason(&self, spec: &CommandSpec) -> String {
+        if let Some(why) = self.reader_reason(spec.id) {
+            return why;
+        }
         match spec.needs {
             commands::Needs::Undo => tl!("Nothing to undo").to_string(),
             commands::Needs::Redo => tl!("Nothing to redo").to_string(),

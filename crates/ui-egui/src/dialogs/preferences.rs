@@ -344,14 +344,20 @@ fn animation_table<'a>() -> Table<'a, MotionChoice> {
     ]
 }
 
-fn mode_table<'a>() -> Table<'a, Mode> {
-    vec![
+/// The workspace modes the default-mode row offers. The simplified reader offers only Read: it has
+/// no other workspace to open a document in.
+fn mode_table(reader: bool) -> Table<'static, Mode> {
+    let mut table = vec![
         (Mode::AllTools, "all", tl!("All tools")),
         (Mode::Read, "read", tl!("Read")),
         (Mode::Edit, "edit", tl!("Edit")),
         (Mode::Convert, "convert", tl!("Convert")),
         (Mode::Sign, "sign", tl!("E-Sign")),
-    ]
+    ];
+    if reader {
+        table.retain(|(mode, ..)| *mode == Mode::Read);
+    }
+    table
 }
 
 fn layout_table<'a>() -> Table<'a, PageDisplay> {
@@ -473,7 +479,7 @@ impl PreferencesModel for Prefs<'_> {
                     p.line_art = v;
                 }
             }
-            ("view.mode", PrefValue::Choice(id)) => d.default_mode = lookup(&mode_table(), &id).unwrap_or(d.default_mode),
+            ("view.mode", PrefValue::Choice(id)) => d.default_mode = lookup(&mode_table(self.app.reader_only), &id).unwrap_or(d.default_mode),
             ("view.layout", PrefValue::Choice(id)) => d.view_defaults.display = lookup(&layout_table(), &id).unwrap_or(d.view_defaults.display),
             ("view.continuous", PrefValue::Bool(v)) => d.view_defaults.continuous = v,
             ("view.gaps", PrefValue::Bool(v)) => d.view_defaults.page_gaps = v,
@@ -782,7 +788,7 @@ impl Prefs<'_> {
         let d = &*self.draft;
         let v = &d.view_defaults;
         let rows = vec![
-            choice_row("view.mode", tl!("Default workspace mode"), d.default_mode, &mode_table())
+            choice_row("view.mode", tl!("Default workspace mode"), d.default_mode, &mode_table(self.app.reader_only))
                 .help(tl!("Used when opening PDFs. An explicit launch or control mode takes precedence for the session.")),
             RowSpec::new("view.form_reminder", tl!("Show form field reminder"), RowKind::Bool(d.show_form_field_reminder)),
             choice_row("view.layout", tl!("Default page display"), v.display, &layout_table()),

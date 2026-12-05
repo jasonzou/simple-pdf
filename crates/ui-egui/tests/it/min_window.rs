@@ -1,5 +1,6 @@
 //! The smallest window (#1913): at `MIN_WINDOW_SIZE` the mode bar keeps the menus, the modes and
-//! the command search reachable and inside the window, instead of hiding them under each other.
+//! the view controls reachable and inside the window, instead of hiding them under each other; the
+//! command search is the ⌘K palette now, not a field the bar has to fit.
 
 use egui::accesskit::Role;
 use egui_kittest::Harness;
@@ -20,11 +21,15 @@ fn harness(size: egui::Vec2) -> Harness<'static, PdfCraftApp> {
 }
 
 #[test]
-fn at_the_minimum_width_the_menus_the_modes_and_search_stay_reachable() {
-    let h = harness(egui::vec2(MIN_WINDOW_SIZE[0], MIN_WINDOW_SIZE[1]));
+fn at_the_minimum_width_the_menus_the_modes_and_view_controls_stay_reachable() {
+    let mut h = harness(egui::vec2(MIN_WINDOW_SIZE[0], MIN_WINDOW_SIZE[1]));
+    let ctx = h.ctx.clone();
+    h.state_mut().open_bytes(&ctx, "doc.pdf", None, fixture(1)).unwrap();
+    h.run_steps(8);
     let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(MIN_WINDOW_SIZE[0], MIN_WINDOW_SIZE[1]));
-    let search = h.get_by_label("Find tools and commands").rect();
-    assert!(window.contains_rect(search), "command search is inside the window: {search:?}");
+    // At this width the view controls take a row of their own under the strip's.
+    let view = h.get_by_label("Current page").rect();
+    assert!(window.contains_rect(view), "the page box is inside the window: {view:?}");
     // The strip shows the current mode whatever the room; the rest fit or fold into its overflow.
     // The tool panel is headed by a tab of the same name ("All tools"), so take the strip's: the topmost.
     let mode = h
@@ -33,7 +38,7 @@ fn at_the_minimum_width_the_menus_the_modes_and_search_stay_reachable() {
         .min_by(|a, b| a.top().total_cmp(&b.top()))
         .expect("the mode strip's current tab");
     assert!(window.contains_rect(mode), "the current mode is inside the window: {mode:?}");
-    assert!(!mode.intersects(search), "the mode strip and the search do not overlap: {mode:?} {search:?}");
+    assert!(!mode.intersects(view), "the mode strip and the view controls do not overlap: {mode:?} {view:?}");
     // The menu bar folds the titles that don't fit into "⋯", or all of them into one "Menu" when not
     // even the first fits (craft-menu's `MenuBarUi`). macOS's system font is wider, and at this width
     // the bar is the "Menu" button there; a real macOS window has the native menu bar instead.
@@ -41,7 +46,8 @@ fn at_the_minimum_width_the_menus_the_modes_and_search_stay_reachable() {
     let bar = menus("File").or_else(|| if cfg!(target_os = "macos") { menus("Menu") } else { None });
     let bar = bar.expect("main menu reachable").rect();
     assert!(window.contains_rect(bar), "the menus are inside the window: {bar:?}");
-    assert!(!bar.intersects(search), "the menus and the search do not overlap: {bar:?} {search:?}");
+    assert!(!bar.intersects(view), "the menus and the view controls do not overlap: {bar:?} {view:?}");
+    assert!(!bar.intersects(mode), "the menus and the mode strip do not overlap: {bar:?} {mode:?}");
 }
 
 fn fixture(n: usize) -> Vec<u8> {

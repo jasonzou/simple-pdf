@@ -117,8 +117,11 @@ enum Needs {
     Documents,
 }
 
+/// One control of the end group: when it is needed, and the field of a `Fit` it sets.
+type Control = (Needs, fn(&mut Fit));
+
 /// The controls after the page box, page stepping and the zoom box, most needed first.
-const GROUPS: [(Needs, fn(&mut Fit)); 8] = [
+const GROUPS: [Control; 8] = [
     (Needs::View, |fit| fit.zoom_buttons = true),
     (Needs::View, |fit| fit.fit = true),
     (Needs::View, |fit| fit.rotate = true),
@@ -170,11 +173,7 @@ impl Fit {
             + self.display as usize
             + self.side as usize;
         let count = fields + buttons;
-        if count == 0 {
-            0.0
-        } else {
-            fields as f32 * sizes.field + buttons as f32 * sizes.control + (count - 1) as f32 * sizes.gap
-        }
+        if count == 0 { 0.0 } else { fields as f32 * sizes.field + buttons as f32 * sizes.control + (count - 1) as f32 * sizes.gap }
     }
 }
 
@@ -360,17 +359,8 @@ mod tests {
         Sizes { control: 30.0, field: 72.0, gap: 6.0, bar_pad: 8.0, end_gap: 8.0 }
     }
 
-    const EVERYTHING: Fit = Fit {
-        view: true,
-        zoom_buttons: true,
-        fit: true,
-        rotate: true,
-        documents: true,
-        history: true,
-        position: true,
-        display: true,
-        side: true,
-    };
+    const EVERYTHING: Fit =
+        Fit { view: true, zoom_buttons: true, fit: true, rotate: true, documents: true, history: true, position: true, display: true, side: true };
 
     /// The controls in the order they join a widening bar, each checked in the fit it is or isn't part of.
     const ORDER: [fn(&Fit) -> bool; 9] =
@@ -407,7 +397,11 @@ mod tests {
         let sizes = sizes();
         assert_eq!(Fit::in_room(f32::INFINITY, &sizes, true, false), Fit { documents: false, ..EVERYTHING });
         assert_eq!(Fit::in_room(0.0, &sizes, false, true), Fit::default(), "no document: nothing until the buttons fit");
-        assert_eq!(Fit::in_room(f32::INFINITY, &sizes, false, true), Fit { documents: true, ..Fit::default() }, "no document: only the document buttons");
+        assert_eq!(
+            Fit::in_room(f32::INFINITY, &sizes, false, true),
+            Fit { documents: true, ..Fit::default() },
+            "no document: only the document buttons"
+        );
         assert_eq!(Fit::in_room(f32::INFINITY, &sizes, false, false), Fit::default());
         // The controls after the buttons come once the buttons fit, with or without them.
         let with = Fit::in_room(f32::INFINITY, &sizes, true, true);
@@ -464,8 +458,8 @@ mod tests {
             assert!(layout.bar <= width && Layout::of(width, &sizes, false, true, true, true).bar <= width, "{width}: the slot holds the bar");
         }
         let at = |width, tools| Layout::of(width, &sizes, true, tools, true, true);
-        assert!(at(least as f32, true).own_row, "the least window gives the view controls their own row beside the strip");
-        let bare = at(least as f32, false);
+        assert!(at(least, true).own_row, "the least window gives the view controls their own row beside the strip");
+        let bare = at(least, false);
         assert!(bare.own_row && bare.bar == 0.0 && bare.fit.view, "no strip, the menus' titles leave no room: the row is the menus' own: {bare:?}");
         let shared = sizes.menu_titles() + 2.0 * 8.0 + 8.0 + Fit::core(&sizes);
         assert!(!at(shared, false).own_row, "no strip: the controls keep the bar's row once the menu titles and the core fit");

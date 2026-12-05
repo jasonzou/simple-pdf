@@ -459,7 +459,9 @@ pub struct PdfCraftApp {
     /// When set, shown instead of the Home tab when no document is open (a simplified reader).
     pub welcome_message: Option<String>,
     /// When true, the menu bar (File, Edit, View…) and the mode strip (All tools, Edit, Convert,
-    /// E-Sign) are hidden so the left tools panel cannot be turned on (a simplified reader, like
+    /// E-Sign) are hidden so the left tools panel cannot be turned on, and the page-editing and
+    /// converting tools are refused — by the commands, the palette, the page menu, the control
+    /// channel and the view options — with Read mode the only workspace (a simplified reader, like
     /// pdf.js's default view).
     pub reader_only: bool,
     /// Native launch time, consumed after the first UI pass for startup diagnostics.

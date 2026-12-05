@@ -80,6 +80,9 @@ impl PdfCraftApp {
             }
             ("mode", _) => {
                 let mode = Mode::parse(value).unwrap_or(Mode::AllTools);
+                if self.reader_only && mode != Mode::Read {
+                    return Err("mode must be read: the reader has only the Read mode".into());
+                }
                 self.mode_override = Some(mode);
                 self.mode = mode;
                 // As switch_mode: another workspace puts the expanded All tools view away.
@@ -88,7 +91,11 @@ impl PdfCraftApp {
                 }
             }
             ("default-mode", _) => {
-                self.default_mode = Mode::parse(value).ok_or("default-mode must be all, read, edit, convert or sign")?;
+                let mode = Mode::parse(value).ok_or("default-mode must be all, read, edit, convert or sign")?;
+                if self.reader_only && mode != Mode::Read {
+                    return Err("default-mode must be read: the reader has only the Read mode".into());
+                }
+                self.default_mode = mode;
             }
             ("form-reminder", _) => {
                 self.show_form_field_reminder = match value {
@@ -107,6 +114,9 @@ impl PdfCraftApp {
             }
             ("tool", _) => {
                 let g = pdfcraft_engine::catalog::group(value).ok_or_else(|| format!("unknown tool {value}"))?;
+                if self.reader_only && crate::commands::READER_WITHOUT.contains(&g.id) {
+                    return Err(format!("the reader has no {value} tool: it does not edit or convert PDFs"));
+                }
                 self.select_tool(ctx, g.id);
             }
             ("left", _) => self.set_left_open(value != "closed"),
@@ -118,10 +128,20 @@ impl PdfCraftApp {
             }
             // Discarded first: `sign` and `certify` start a draft that the discard would wipe.
             ("dialog", _) => {
+                if self.reader_only
+                    && matches!(value, "export-image" | "export-text" | "export-all-images" | "watermark" | "header-footer" | "background")
+                {
+                    return Err(format!("the reader has no {value} dialog: it does not edit or convert PDFs"));
+                }
                 dialogs::discard_inactive_password_drafts(self);
                 self.open_dialog_named(ctx, value)?;
             }
-            ("tools", _) if value == "full" => self.expand_all_tools(ctx),
+            ("tools", _) if value == "full" => {
+                if self.reader_only {
+                    return Err("the reader has only the Read mode".into());
+                }
+                self.expand_all_tools(ctx);
+            }
             ("tools", _) => {
                 self.all_tools_full = false;
                 self.all_tools_expanded = value != "collapsed";
@@ -331,6 +351,10 @@ impl PdfCraftApp {
             ("quick", _) => {
                 // `--quick select|hand|note|freetext|highlight|underline|strikeout|ink|line|arrow|square|circle`
                 self.quick_tool = match value {
+                    // The quick tools of the Edit a PDF group are not in the reader.
+                    "add-text" | "edit-text" | "link" if self.reader_only => {
+                        return Err(format!("the reader has no {value} tool: it does not edit or convert PDFs"));
+                    }
                     "select" => QuickTool::Select,
                     measure if measure.starts_with("measure-") => QuickTool::Measure(
                         measure_ui::Tool::from_name(measure.trim_start_matches("measure-")).ok_or_else(|| format!("unknown tool {measure}"))?,

@@ -49,6 +49,8 @@ pub(crate) struct PageMenuPerms {
     /// Copied comments wait to be pasted, and comments may be added.
     pub can_paste_comments: bool,
     pub has_annotations: bool,
+    /// The simplified reader: the page menu leaves the page-editing and converting tools out.
+    pub reader: bool,
 }
 
 /// The prepare-mode field menu's choices.
@@ -104,6 +106,8 @@ pub(crate) struct PageMenuCx<'a> {
     pub can_paste_image: bool,
     /// Comments were copied (in this document or another), so Paste has something to place.
     pub can_paste_comments: bool,
+    /// The simplified reader (TinyReader): its menu leaves the editing and converting tools out.
+    pub reader: bool,
     /// The jobs and wake the picture search runs on.
     pub jobs: &'a std::sync::Arc<dyn craft::host::Jobs>,
     pub wake: &'a craft::host::Wake,
@@ -161,11 +165,16 @@ pub(crate) fn default_rows(perms: &PageMenuPerms, page: usize, at: [f64; 2], pic
     rows.push(item(tl!("Take a snapshot").to_string(), perms.can_copy, A::TakeSnapshot));
     rows.push(PageMenuRow::Separator);
     // PLAN: `MenuItem` has no emphasis prop, so "Edit this PDF" (the primary row) shows in the normal weight.
-    rows.push(item(tl!("Edit this PDF").to_string(), perms.can_modify, A::EditPdf));
-    rows.push(item(tl!("Add text").to_string(), perms.can_modify, A::AddText));
-    rows.push(item(tl!("Add image").to_string(), perms.can_modify, A::AddImage));
+    // The reader (TinyReader) leaves the page-editing and converting tools out of its menu.
+    if !perms.reader {
+        rows.push(item(tl!("Edit this PDF").to_string(), perms.can_modify, A::EditPdf));
+        rows.push(item(tl!("Add text").to_string(), perms.can_modify, A::AddText));
+        rows.push(item(tl!("Add image").to_string(), perms.can_modify, A::AddImage));
+    }
     rows.push(item(tl!("Delete page").to_string(), perms.can_assemble, A::DeletePage(page)));
-    rows.push(item(tl!("Export this PDF").to_string(), perms.can_copy, A::ExportPdf));
+    if !perms.reader {
+        rows.push(item(tl!("Export this PDF").to_string(), perms.can_copy, A::ExportPdf));
+    }
     rows.push(PageMenuRow::Separator);
     rows.push(item(tl!("Find text or tools").to_string(), true, A::Find));
     rows.push(item(tl!("Rotate view clockwise").to_string(), true, A::RotateCW));
@@ -369,6 +378,7 @@ fn rows(ui: &mut egui::Ui, view: &mut DocView, cx: &PageMenuCx<'_>, menu_for: Op
         can_paste: cx.can_paste_image && can_modify,
         can_paste_comments: cx.rights.allowed && cx.can_paste_comments,
         has_annotations: !cx.info.annotations.is_empty(),
+        reader: cx.reader,
     };
     show_rows(ui, default_rows(&perms, page, at, picture_under), pick);
 }

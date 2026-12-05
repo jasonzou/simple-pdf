@@ -2015,6 +2015,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
                 can_copy: doc.allows_copying(),
                 can_paste_image,
                 can_paste_comments: app.comment_clipboard.is_some(),
+                reader: app.reader_only,
                 jobs: app.host.jobs_shared(),
                 wake: &app.wake,
             },

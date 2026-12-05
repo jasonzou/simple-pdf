@@ -963,7 +963,19 @@ fn a_resized_added_picture_shows_only_at_its_new_size() {
 #[test]
 fn added_picture_resizes_repeatedly_and_drags_back_from_out_of_bounds_without_smear() {
     let _gpu = gpu();
-    let mut h = harness();
+    // Taller than the shared harness: the drag below starts on the picture at the page's bottom
+    // edge, which a 900-point window leaves under its bottom at this zoom.
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 960.0)).with_step_dt(0.25).build_eframe(|cc| {
+        crate::support::install_runtime(&cc.egui_ctx);
+        {
+            let mut app = crate::control::new_app();
+            app.set_option(&egui::Context::default(), "language", "en").unwrap();
+            app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
+            app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
+            app
+        }
+    });
+    crate::support::settle(&mut h);
     assert!(h.execute("edit.edit_text"));
     h.run_steps(2);
     let img = craft_image_codecs::Image::from_u8(60, 60, craft_image_codecs::ChannelLayout::Rgb, [200u8, 30, 30].repeat(3600)).unwrap();

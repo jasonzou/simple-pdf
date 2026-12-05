@@ -18,7 +18,7 @@ handwritten JS/TS, in the product or the build.
 | `apps/pdfcraft` | The desktop app (macOS, Windows, Linux, FreeBSD): eframe/egui on wgpu, single instance, Apple events, update check on request |
 | `apps/pdfcraft-cli` | `inspect`, `edit`, `combine`, `extract`, `split`, `run` (any automation tool or a JSON script), `tools`, `ui` (drive the running app), and the opt-in `mcp` server |
 | `apps/pdfcraft-web` | The same egui shell compiled to WebAssembly |
-| `apps/tiny-reader` | The reader: the desktop app without the editing, Convert and E-Sign tools. It is a copy of `apps/pdfcraft` for now; the read-only scope is not in yet |
+| `apps/tiny-reader` | The reader: the desktop app without the editing, Convert and E-Sign tools. It runs the PdfCraft shell with `reader_only` set: the menus, the mode strip and the tools panel are hidden, and the page-editing and converting tools are refused through the commands, the palette, the page menu and the automation interface. The other tools (comments, organize, …) are still on their way out |
 
 ## Layers
 

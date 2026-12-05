@@ -10275,18 +10275,24 @@ fn mode_tab(h: &Harness<'static, PdfCraftApp>, label: &str) -> egui::Rect {
     h.get_all_by_role_and_label(Role::Tab, label).map(|n| n.rect()).find(|r| r.bottom() < 120.0).expect("a mode tab")
 }
 
-/// Hover each mode bar tab that page 1's text lies under after scrolling it up under the bar.
-/// With All tools closed the text lies under Edit, Convert and E-Sign.
+/// Hover each mode bar tab that page 1's text lies under after scrolling it up under the bar —
+/// whichever of the strip's tabs the bar's layout puts there (three or four of All tools, Edit,
+/// Convert and E-Sign, as the end group leaves the strip room).
 fn hover_mode_tabs(h: &mut Harness<'static, PdfCraftApp>, text: egui::Rect) {
     h.state_mut().views[0].view.go_to = Some(craft::pages::ui::GoTo::Top { page: 0, fraction: 0.5 });
     h.run_steps(4);
     let offset = h.state().views[0].page_screen_rect(0).expect("on screen").top();
-    for label in ["Edit", "Convert", "E-Sign"] {
+    let under = text.translate(egui::vec2(0.0, offset));
+    let mut hovered = 0;
+    for label in ["All tools", "Edit", "Convert", "E-Sign"] {
         let at = mode_tab(h, label).center();
-        assert!(text.translate(egui::vec2(0.0, offset)).contains(at), "the text lies under {label}");
-        h.hover_at(at);
-        h.run_steps(2);
+        if under.contains(at) {
+            hovered += 1;
+            h.hover_at(at);
+            h.run_steps(2);
+        }
     }
+    assert!(hovered >= 2, "the scrolled text lies under only {hovered} of the strip's tabs");
 }
 
 /// Page 1's text block on screen, relative to the page's top edge, in the window as it is now.

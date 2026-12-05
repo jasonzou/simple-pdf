@@ -92,7 +92,8 @@ fn page_texts(app: &PdfCraftApp) -> Vec<String> {
         .collect()
 }
 
-fn fixture(n: usize) -> Vec<u8> {
+/// A `pages`-page PDF built in place: text pages for the control tests to read.
+pub(crate) fn fixture(n: usize) -> Vec<u8> {
     let mut objs: Vec<String> = vec!["<< /Type /Catalog /Pages 2 0 R >>".into()];
     let kids: Vec<String> = (0..n).map(|i| format!("{} 0 R", 4 + 2 * i)).collect();
     objs.push(format!("<< /Type /Pages /Kids [{}] /Count {n} /MediaBox [0 0 200 300] >>", kids.join(" ")));
@@ -136,7 +137,7 @@ fn harness_with_files(pages: usize, files: Arc<ScriptedFiles>) -> (Harness<'stat
 
 /// `app` with a `pages`-page document open, in a window `width` wide at `scale`, and the control
 /// channel attached.
-fn harness_on(app: PdfCraftApp, pages: usize, width: f32, scale: f32) -> (Harness<'static, PdfCraftApp>, ControlClient) {
+pub(crate) fn harness_on(app: PdfCraftApp, pages: usize, width: f32, scale: f32) -> (Harness<'static, PdfCraftApp>, ControlClient) {
     let (tx, rx) = std::sync::mpsc::channel();
     let mut h = Harness::builder().with_size(egui::vec2(width, 900.0)).with_pixels_per_point(scale).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
